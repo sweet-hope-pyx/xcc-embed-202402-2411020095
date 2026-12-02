@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07131f">
+  <meta name="description" content="STM32 DHT11 温湿度实时监测与校时网页">
+  <title>STM32 环境监测站</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="network-bar">
+      <span class="network-arrow" aria-hidden="true">▲</span>
+      <span id="networkAddress">LOCAL NETWORK</span>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="pageTitle">
+        <div class="section-index">
+          <span>ENV / STATION</span>
+          <span>STM32 · DHT11</span>
+        </div>
+        <p class="eyebrow">LOCAL ENVIRONMENT TELEMETRY</p>
+        <h1 id="pageTitle">感知此刻的环境</h1>
+        <p class="hero-copy">温度与湿度，来自开发板的实时测量。</p>
+        <div id="connectionState" class="connection-line" data-state="waiting">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="connectionText">正在连接缓存服务</span>
+        </div>
+      </section>
+
+      <section class="metric metric-temperature" aria-labelledby="tempLabel">
+        <div class="metric-heading">
+          <h2 id="tempLabel">环境温度</h2>
+          <span>TEMPERATURE</span>
+        </div>
+        <div class="metric-body">
+          <div>
+            <div class="reading">
+              <span id="temperatureValue" class="reading-number">--.-</span>
+              <span class="reading-unit">°C</span>
+            </div>
+            <p id="temperatureRange" class="metric-range">MIN -- / MAX --</p>
+          </div>
+          <svg id="temperatureSpark" class="sparkline" viewBox="0 0 180 64"
+               role="img" aria-label="温度短期趋势">
+            <path class="spark-temperature" d=""></path>
+          </svg>
+        </div>
+      </section>
+
+      <section class="metric metric-humidity" aria-labelledby="humidityLabel">
+        <div class="metric-heading">
+          <h2 id="humidityLabel">相对湿度</h2>
+          <span>HUMIDITY</span>
+        </div>
+        <div class="metric-body">
+          <div>
+            <div class="reading">
+              <span id="humidityValue" class="reading-number">--.-</span>
+              <span class="reading-unit">%RH</span>
+            </div>
+            <p id="humidityRange" class="metric-range">MIN -- / MAX --</p>
+          </div>
+          <svg id="humiditySpark" class="sparkline" viewBox="0 0 180 64"
+               role="img" aria-label="湿度短期趋势">
+            <path class="spark-humidity" d=""></path>
+          </svg>
+        </div>
+      </section>
+
+      <section class="trend-section" aria-labelledby="trendTitle">
+        <div class="chart-heading">
+          <h2 id="trendTitle">环境趋势</h2>
+          <span id="sampleCount">0 SAMPLES</span>
+        </div>
+        <div class="chart-legend" aria-hidden="true">
+          <span><i class="legend-temperature"></i>温度 °C</span>
+          <span><i class="legend-humidity"></i>湿度 %RH</span>
+        </div>
+        <div class="chart-wrap">
+          <svg id="trendChart" viewBox="0 0 540 250"
+               role="img" aria-label="最近一百八十个温湿度样本趋势">
+            <g class="chart-grid">
+              <line x1="0" y1="20" x2="540" y2="20"></line>
+              <line x1="0" y1="78" x2="540" y2="78"></line>
+              <line x1="0" y1="136" x2="540" y2="136"></line>
+              <line x1="0" y1="194" x2="540" y2="194"></line>
+            </g>
+            <path id="temperatureTrend" class="trend-path trend-temperature" d=""></path>
+            <path id="humidityTrend" class="trend-path trend-humidity" d=""></path>
+            <circle id="temperaturePoint" class="trend-point point-temperature"
+                    cx="0" cy="0" r="4" opacity="0"></circle>
+            <circle id="humidityPoint" class="trend-point point-humidity"
+                    cx="0" cy="0" r="4" opacity="0"></circle>
+          </svg>
+          <p class="chart-empty" id="chartEmpty">等待开发板上传样本</p>
+        </div>
+        <div class="axis-labels">
+          <span id="firstSampleTime">--:--:--</span>
+          <span>各曲线独立量程</span>
+          <span id="lastSampleTime">--:--:--</span>
+        </div>
+      </section>
+
+      <section class="detail-section" aria-labelledby="detailTitle">
+        <h2 id="detailTitle" class="visually-hidden">最近一次采集详情</h2>
+        <dl class="detail-grid">
+          <div>
+            <dt>电脑收到数据的时间</dt>
+            <dd id="receivedAt">--:--:--</dd>
+          </div>
+          <div>
+            <dt>采集序号</dt>
+            <dd id="sampleSequence">—</dd>
+          </div>
+          <div>
+            <dt>传感器状态</dt>
+            <dd id="sensorState">等待数据</dd>
+          </div>
+          <div>
+            <dt>数据时效</dt>
+            <dd id="dataAge">—</dd>
+          </div>
+        </dl>
+        <p id="lastError" class="last-error" hidden></p>
+      </section>
+
+      <section class="sync-section" aria-labelledby="syncTitle">
+        <h2 id="syncTitle" class="visually-hidden">开发板校时</h2>
+        <button id="syncButton" class="sync-button" type="button">
+          使用上位机时间校准开发板
+        </button>
+        <p id="syncResult" class="sync-result" aria-live="polite">
+          校时请求会异步排队，开发板返回 TIME 结果后才算成功
+        </p>
+      </section>
+
+      <footer>
+        <span id="transportLabel">SERIAL TO WEB · LOCAL NETWORK · 115200 BPS</span>
+        <span id="lastRefresh">等待刷新</span>
+      </footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
